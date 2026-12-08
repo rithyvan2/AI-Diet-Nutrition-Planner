@@ -1,6 +1,6 @@
 // Navbar — top navigation bar with links and user info
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { FiHome, FiSearch, FiList, FiBarChart2, FiTarget, FiLogOut, FiUser } from 'react-icons/fi';
 import { GiAvocado } from 'react-icons/gi';
 import './Navbar.css';

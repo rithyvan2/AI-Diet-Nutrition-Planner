@@ -1,6 +1,7 @@
 // DietPlanner — shows calorie recommendation, macros, and meal suggestions
 import { useState, useEffect } from 'react';
-import { dietAPI } from '../services/api';
+import { useAuth } from '../context/useAuth';
+import { getDietRecommendation } from '../services/localData';
 import { FiTarget, FiDroplet } from 'react-icons/fi';
 
 const GOAL_INFO = {
@@ -10,16 +11,18 @@ const GOAL_INFO = {
 };
 
 export default function DietPlanner() {
+  const { user } = useAuth();
   const [rec,     setRec]     = useState(null);
   const [loading, setLoading] = useState(true);
   const [error,   setError]   = useState('');
 
   useEffect(() => {
-    dietAPI.getRecommendation()
-      .then(({ data }) => setRec(data))
-      .catch(err => setError(err.response?.data?.message || 'Failed to load recommendations'))
+    Promise.resolve()
+      .then(() => getDietRecommendation(user))
+      .then(setRec)
+      .catch(err => setError(err.message || 'Failed to load recommendations'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user]);
 
   if (loading) return <div className="loading-wrapper" style={{ paddingTop:'4rem' }}><span className="spinner spinner-lg" /><span>Calculating your plan...</span></div>;
   if (error)   return <div className="page-wrapper"><div className="alert alert-error">{error}</div></div>;

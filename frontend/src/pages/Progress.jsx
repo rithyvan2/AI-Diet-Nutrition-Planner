@@ -1,6 +1,7 @@
 // Progress — weekly calorie charts + weight tracking
-import { useState, useEffect } from 'react';
-import { foodAPI, weightAPI, dietAPI } from '../services/api';
+import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '../context/useAuth';
+import { getWeeklyFoodData, getWeightHistory, getDietRecommendation, addWeightEntry, deleteWeightEntry } from '../services/localData';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   LineChart, Line, ReferenceLine, Legend
@@ -23,6 +24,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function Progress() {
+  const { user } = useAuth();
   const [weekly,    setWeekly]    = useState([]);
   const [weights,   setWeights]   = useState([]);
   const [targetCal, setTargetCal] = useState(2000);
@@ -31,27 +33,27 @@ export default function Progress() {
   const [addingW,   setAddingW]   = useState(false);
   const [deletingW, setDeletingW] = useState(null);
 
-  useEffect(() => { fetchAll(); }, []);
-
-  const fetchAll = async () => {
+  const fetchAll = useCallback(async () => {
     setLoading(true);
     try {
       const [wRes, wLogRes, dRes] = await Promise.all([
-        foodAPI.getWeeklyData(), weightAPI.getWeightHistory(), dietAPI.getRecommendation()
+        getWeeklyFoodData(user._id), getWeightHistory(user._id), getDietRecommendation(user)
       ]);
-      setWeekly(wRes.data);
-      setWeights(wLogRes.data);
-      setTargetCal(dRes.data.targetCalories);
+      setWeekly(wRes);
+      setWeights(wLogRes);
+      setTargetCal(dRes.targetCalories);
     } catch(err) { console.error(err); }
     finally { setLoading(false); }
-  };
+  }, [user]);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const handleAddWeight = async (e) => {
     e.preventDefault();
     if (!weightForm.weight) return;
     setAddingW(true);
     try {
-      await weightAPI.addWeight(weightForm);
+      addWeightEntry(user._id, weightForm);
       setWeightForm({ weight:'', note:'' });
       fetchAll();
     } catch(err) { console.error(err); }
@@ -60,7 +62,7 @@ export default function Progress() {
 
   const handleDeleteWeight = async (id) => {
     setDeletingW(id);
-    try { await weightAPI.deleteWeight(id); fetchAll(); }
+    try { deleteWeightEntry(user._id, id); fetchAll(); }
     catch(err) { console.error(err); }
     finally { setDeletingW(null); }
   };

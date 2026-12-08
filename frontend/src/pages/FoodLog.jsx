@@ -1,6 +1,7 @@
 // FoodLog — display today's food log with totals and delete option
-import { useState, useEffect } from 'react';
-import { foodAPI } from '../services/api';
+import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '../context/useAuth';
+import { getTodayFoodLog, deleteFoodLog } from '../services/localData';
 import { FiTrash2, FiPlus } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 
@@ -10,25 +11,25 @@ const MEAL_COLORS = {
 };
 
 export default function FoodLog() {
+  const { user } = useAuth();
   const [data,    setData]    = useState({ logs:[], totals:{ calories:0, protein:0, carbs:0, fat:0 } });
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(null);
 
-  useEffect(() => { fetchLog(); }, []);
-
-  const fetchLog = async () => {
+  const fetchLog = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await foodAPI.getTodayLog();
-      setData(data);
+      setData(getTodayFoodLog(user._id));
     } catch(err) { console.error(err); }
     finally { setLoading(false); }
-  };
+  }, [user]);
+
+  useEffect(() => { fetchLog(); }, [fetchLog]);
 
   const handleDelete = async (id) => {
     setDeleting(id);
     try {
-      await foodAPI.deleteFoodLog(id);
+      deleteFoodLog(user._id, id);
       fetchLog();
     } catch(err) { console.error(err); }
     finally { setDeleting(null); }

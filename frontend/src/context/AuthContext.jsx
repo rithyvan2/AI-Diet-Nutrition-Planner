@@ -1,17 +1,14 @@
 // AuthContext — global authentication state
 // Wraps the app so any component can access the current user
-import { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../services/api';
-
-const AuthContext = createContext(null);
+import { useState } from 'react';
+import AuthContext from './context';
+import { createAccount, loginUser } from '../services/localData';
 
 export const AuthProvider = ({ children }) => {
   // Load user from localStorage on first render (persistence across page reloads)
   const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('user');
-      return saved ? JSON.parse(saved) : null;
-    } catch { return null; }
+    const saved = localStorage.getItem('user');
+    return saved ? JSON.parse(saved) : null;
   });
   const [loading, setLoading] = useState(false);
 
@@ -19,30 +16,24 @@ export const AuthProvider = ({ children }) => {
   const signup = async (formData) => {
     setLoading(true);
     try {
-      const { data } = await authAPI.signup(formData);
-      // Store token and user info in localStorage
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data));
-      setUser(data);
+      const newUser = createAccount(formData);
+      setUser(newUser);
       return { success: true };
     } catch (err) {
-      return { success: false, message: err.response?.data?.message || 'Signup failed' };
+      return { success: false, message: err.message || 'Signup failed' };
     } finally {
       setLoading(false);
     }
   };
-
   // Login — authenticate user
   const login = async (formData) => {
     setLoading(true);
     try {
-      const { data } = await authAPI.login(formData);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data));
-      setUser(data);
+      const loggedInUser = loginUser(formData);
+      setUser(loggedInUser);
       return { success: true };
     } catch (err) {
-      return { success: false, message: err.response?.data?.message || 'Login failed' };
+      return { success: false, message: err.message || 'Login failed' };
     } finally {
       setLoading(false);
     }
@@ -67,11 +58,4 @@ export const AuthProvider = ({ children }) => {
       {children}
     </AuthContext.Provider>
   );
-};
-
-// Custom hook for easy context access
-export const useAuth = () => {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
-  return ctx;
 };

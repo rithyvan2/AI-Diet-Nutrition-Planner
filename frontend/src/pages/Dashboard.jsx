@@ -1,8 +1,8 @@
 // Dashboard — main home page showing user stats and daily summary
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { foodAPI, dietAPI, authAPI } from '../services/api';
+import { useAuth } from '../context/useAuth';
+import { getTodayFoodLog, getDietRecommendation, updateUserProfile } from '../services/localData';
 import { FiSearch, FiList, FiTarget, FiBarChart2, FiEdit2, FiCheck, FiX } from 'react-icons/fi';
 
 const GOAL_LABELS = {
@@ -25,17 +25,20 @@ export default function Dashboard() {
   const [editForm,   setEditForm]   = useState({});
   const [saving,     setSaving]     = useState(false);
 
-  useEffect(() => { fetchData(); }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [logRes, dietRes] = await Promise.all([foodAPI.getTodayLog(), dietAPI.getRecommendation()]);
-      setTodayData(logRes.data);
-      setDietRec(dietRes.data);
+      const [logData, recommendation] = await Promise.all([
+        getTodayFoodLog(user._id),
+        getDietRecommendation(user),
+      ]);
+      setTodayData(logData);
+      setDietRec(recommendation);
     } catch(err) { console.error(err); }
     finally { setLoading(false); }
-  };
+  }, [user]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   const startEdit = () => {
     setEditForm({ weight: user.weight, height: user.height, age: user.age, gender: user.gender, goal: user.goal, activityLevel: user.activityLevel });
@@ -46,8 +49,8 @@ export default function Dashboard() {
   const saveProfile = async () => {
     setSaving(true);
     try {
-      const { data } = await authAPI.updateProfile(editForm);
-      updateUser(data);
+      const updatedUser = updateUserProfile(user, editForm);
+      updateUser(updatedUser);
       setEditMode(false);
       fetchData();
     } catch(e) { console.error(e); }

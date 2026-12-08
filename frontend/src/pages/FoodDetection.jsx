@@ -1,11 +1,13 @@
 // FoodDetection — search for food by name, get nutrition info, add to log
 import { useState } from 'react';
-import { foodAPI } from '../services/api';
+import { useAuth } from '../context/useAuth';
+import { detectFood, addFoodLog } from '../services/localData';
 import { FiSearch, FiPlus, FiCheck } from 'react-icons/fi';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 
 export default function FoodDetection() {
+  const { user } = useAuth();
   const [query,    setQuery]    = useState('');
   const [result,   setResult]   = useState(null);
   const [loading,  setLoading]  = useState(false);
@@ -22,10 +24,9 @@ export default function FoodDetection() {
     setResult(null);
     setAdded(false);
     try {
-      const { data } = await foodAPI.detectFood(query);
-      setResult(data);
+      setResult(detectFood(query));
     } catch(err) {
-      setError(err.response?.data?.message || 'Failed to detect food. Please try again.');
+      setError(err.message || 'Failed to detect food. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -35,10 +36,10 @@ export default function FoodDetection() {
     if (!result) return;
     setAdding(true);
     try {
-      await foodAPI.addFoodLog({ ...result, mealType });
+      addFoodLog(user._id, { ...result, mealType });
       setAdded(true);
     } catch(err) {
-      setError(err.response?.data?.message || 'Failed to add to log.');
+      setError(err.message || 'Failed to add to log.');
     } finally {
       setAdding(false);
     }
@@ -55,7 +56,7 @@ export default function FoodDetection() {
 
       {/* Image upload notice */}
       <div className="alert alert-info" style={{ marginBottom:'1.5rem' }}>
-        💡 <strong>How it works:</strong> Type the name of any food below. We'll fetch real nutrition data from CalorieNinjas API (or our built-in database). Then add it to your daily log!
+        💡 <strong>How it works:</strong> Type a food name to look up nutrition from the built-in database, then add it to your daily log.
       </div>
 
       {/* Search form */}

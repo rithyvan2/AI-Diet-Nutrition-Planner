@@ -1,7 +1,7 @@
 // Signup page
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { FiUser, FiMail, FiLock } from 'react-icons/fi';
 
 export default function Signup() {

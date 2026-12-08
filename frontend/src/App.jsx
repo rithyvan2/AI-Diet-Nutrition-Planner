@@ -31,14 +31,14 @@ export default function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/login" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/signup" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
 
           {/* Dashboard is the default landing page */}
           <Route path="/dashboard" element={
-            <AuthenticatedLayout>
-              <Dashboard />
-            </AuthenticatedLayout>
+            <ProtectedRoute>
+              <AuthenticatedLayout><Dashboard /></AuthenticatedLayout>
+            </ProtectedRoute>
           } />
 
           <Route path="/detect" element={
